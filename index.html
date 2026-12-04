@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockFlow UFHEC - Control de Inventario y Ventas</title>
+  <style>
+    :root {
+      --primary: #6b1d2f;
+      --primary-dark: #4e1321;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #15803d;
+      --warning: #b45309;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+    /* Login Screen */
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, var(--primary) 0%, #1e293b 100%);
+    }
+    .login-card {
+      background: var(--card); padding: 2.2rem; border-radius: 12px; width: 100%; max-width: 390px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+    }
+    .login-card h1 { margin: 0 0 0.3rem; color: var(--primary); font-size: 1.5rem; text-align: center; }
+    .login-card p { margin: 0 0 1.4rem; color: var(--muted); font-size: 0.9rem; text-align: center; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 0.65rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem;
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 0.7rem 1.2rem;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.95rem;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.82rem; }
+    .btn-danger { background: #dc2626; }
+    /* App Layout */
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 240px; background: #111827; color: #f9fafb; padding: 1.5rem 1rem;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .brand { font-size: 1.25rem; font-weight: 700; padding: 0 0.5rem 1.5rem; border-bottom: 1px solid #374151; }
+    .brand span { color: #f87171; }
+    .nav { margin-top: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; }
+    .nav button {
+      background: transparent; color: #d1d5db; border: none; text-align: left;
+      padding: 0.75rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.95rem;
+    }
+    .nav button.active, .nav button:hover { background: var(--primary); color: #fff; }
+    .main { flex: 1; padding: 2rem; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.8rem; }
+    .card { background: var(--card); padding: 1.3rem; border-radius: 10px; border: 1px solid var(--border); }
+    .card h3 { margin: 0; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
+    .card .val { font-size: 1.8rem; font-weight: 700; margin-top: 0.4rem; color: var(--text); }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+    th, td { padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+    th { background: #f9fafb; font-weight: 600; color: var(--muted); }
+    .badge { padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .badge-ok { background: #dcfce7; color: var(--success); }
+    .badge-low { background: #fef3c7; color: var(--warning); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 820px) { .layout { flex-direction: column; } .sidebar { width: 100%; } .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <!-- P-01: PANTALLA DE INICIO DE SESIÓN -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h1>StockFlow UFHEC</h1>
+      <p>Sistema de Gestión de Inventario y Ventas</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Usuario / Correo institucional</label>
+          <input type="text" id="loginUser" value="fernando.delacruz@ufhec.edu.do" required />
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="loginPass" value="123456" required />
+        </div>
+        <button type="submit" class="btn btn-full">Iniciar Sesión</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <section id="appView" class="layout hidden">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">Stock<span>Flow</span> v1.0</div>
+        <nav class="nav">
+          <button class="active" data-tab="dashboard">📊 Panel Principal</button>
+          <button data-tab="inventory">📦 Gestión de Inventario</button>
+          <button data-tab="sales">🛒 Registro de Ventas</button>
+        </nav>
+      </div>
+      <button id="logoutBtn" class="btn btn-sm" style="background:#374151;">Cerrar Sesión</button>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <h2 id="pageTitle" style="margin:0;">Panel Principal (Dashboard)</h2>
+        <span style="font-size:0.88rem; color:var(--muted);">Usuario: <strong>Fernando Hassiel (SD-2024-01393)</strong></span>
+      </div>
+
+      <!-- P-02: DASHBOARD -->
+      <div id="tab-dashboard" class="tab-content">
+        <div class="cards">
+          <div class="card"><h3>Total Productos</h3><div class="val" id="kpiProducts">0</div></div>
+          <div class="card"><h3>Unidades en Stock</h3><div class="val" id="kpiStock">0</div></div>
+          <div class="card"><h3>Ventas Realizadas</h3><div class="val" id="kpiSalesCount">0</div></div>
+          <div class="card"><h3>Ingresos Totales</h3><div class="val" id="kpiRevenue">RD$ 0.00</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:0.8rem;">Alertas de Inventario y Actividad Reciente</h3>
+          <table>
+            <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Stock Actual</th><th>Estado</th></tr></thead>
+            <tbody id="dashboardTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- P-03: INVENTARIO -->
+      <div id="tab-inventory" class="tab-content hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-bottom:1rem;">Registrar Nuevo Producto</h3>
+            <form id="productForm">
+              <div class="form-group"><label>Código SKU</label><input type="text" id="pCode" placeholder="Ej. PRD-005" required /></div>
+              <div class="form-group"><label>Nombre del Producto</label><input type="text" id="pName" placeholder="Ej. Teclado Mecánico" required /></div>
+              <div class="form-group"><label>Categoría</label>
+                <select id="pCat">
+                  <option>Periféricos</option><option>Computadoras</option><option>Redes</option><option>Accesorios</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Precio Unitario (RD$)</label><input type="number" id="pPrice" min="1" step="0.01" required /></div>
+              <div class="form-group"><label>Cantidad Inicial</label><input type="number" id="pStock" min="1" required /></div>
+              <button type="submit" class="btn btn-full">Guardar Producto</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:1rem;">Catálogo Actual de Productos</h3>
+            <table>
+              <thead><tr><th>SKU</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead>
+              <tbody id="inventoryTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- P-04: VENTAS -->
+      <div id="tab-sales" class="tab-content hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-bottom:1rem;">Nueva Orden de Venta</h3>
+            <form id="saleForm">
+              <div class="form-group"><label>Cliente</label><input type="text" id="sClient" placeholder="Nombre del cliente" required /></div>
+              <div class="form-group"><label>Seleccionar Producto</label><select id="sProduct"></select></div>
+              <div class="form-group"><label>Cantidad a Vender</label><input type="number" id="sQty" min="1" value="1" required /></div>
+              <button type="submit" class="btn btn-full">Procesar Venta</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:1rem;">Historial de Ventas Facturadas</h3>
+            <table>
+              <thead><tr><th># Factura</th><th>Cliente</th><th>Producto</th><th>Cant.</th><th>Total (RD$)</th></tr></thead>
+              <tbody id="salesTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    let products = [
+      { code: 'PRD-001', name: 'Laptop Dell Latitude 5420', cat: 'Computadoras', price: 38500, stock: 8 },
+      { code: 'PRD-002', name: 'Mouse Inalámbrico Logitech', cat: 'Periféricos', price: 1450, stock: 24 },
+      { code: 'PRD-003', name: 'Router Wi-Fi 6 Dual Band', cat: 'Redes', price: 4200, stock: 4 },
+      { code: 'PRD-004', name: 'Monitor IPS 24" Full HD', cat: 'Periféricos', price: 9800, stock: 11 }
+    ];
+    let sales = [
+      { id: 'FAC-1001', client: 'Comercial Caribe SRL', product: 'Mouse Inalámbrico Logitech', qty: 3, total: 4350 }
+    ];
+
+    const fmt = (n) => 'RD$ ' + Number(n).toLocaleString('es-DO', { minimumFractionDigits: 2 });
+
+    function renderAll() {
+      // KPIs
+      document.getElementById('kpiProducts').textContent = products.length;
+      document.getElementById('kpiStock').textContent = products.reduce((a, b) => a + b.stock, 0);
+      document.getElementById('kpiSalesCount').textContent = sales.length;
+      document.getElementById('kpiRevenue').textContent = fmt(sales.reduce((a, b) => a + b.total, 0));
+
+      // Dashboard table
+      document.getElementById('dashboardTable').innerHTML = products.map(p => `
+        <tr>
+          <td><strong>${p.code}</strong></td><td>${p.name}</td><td>${p.cat}</td><td>${p.stock} uds.</td>
+          <td><span class="badge ${p.stock <= 5 ? 'badge-low' : 'badge-ok'}">${p.stock <= 5 ? 'Stock Bajo' : 'Disponible'}</span></td>
+        </tr>`).join('');
+
+      // Inventory table
+      document.getElementById('inventoryTable').innerHTML = products.map((p, idx) => `
+        <tr>
+          <td>${p.code}</td><td>${p.name}</td><td>${p.cat}</td><td>${fmt(p.price)}</td><td>${p.stock}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="deleteProduct(${idx})">Eliminar</button></td>
+        </tr>`).join('');
+
+      // Sales product select
+      document.getElementById('sProduct').innerHTML = products.map((p, idx) =>
+        `<option value="${idx}">${p.name} (Disp: ${p.stock} - ${fmt(p.price)})</option>`
+      ).join('');
+
+      // Sales table
+      document.getElementById('salesTable').innerHTML = sales.map(s => `
+        <tr><td><strong>${s.id}</strong></td><td>${s.client}</td><td>${s.product}</td><td>${s.qty}</td><td>${fmt(s.total)}</td></tr>`
+      ).join('');
+    }
+
+    function deleteProduct(idx) {
+      products.splice(idx, 1);
+      renderAll();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      renderAll();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+        document.getElementById('tab-' + tab).classList.remove('hidden');
+        const titles = { dashboard: 'Panel Principal (Dashboard)', inventory: 'Gestión de Inventario', sales: 'Registro de Ventas' };
+        document.getElementById('pageTitle').textContent = titles[tab];
+      });
+    });
+
+    document.getElementById('productForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      products.push({
+        code: document.getElementById('pCode').value.trim(),
+        name: document.getElementById('pName').value.trim(),
+        cat: document.getElementById('pCat').value,
+        price: parseFloat(document.getElementById('pPrice').value),
+        stock: parseInt(document.getElementById('pStock').value, 10)
+      });
+      e.target.reset();
+      renderAll();
+    });
+
+    document.getElementById('saleForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('sProduct').value, 10);
+      const qty = parseInt(document.getElementById('sQty').value, 10);
+      const prod = products[idx];
+      if (!prod || qty > prod.stock) {
+        alert('Stock insuficiente para completar la venta.');
+        return;
+      }
+      prod.stock -= qty;
+      sales.unshift({
+        id: 'FAC-' + (1001 + sales.length),
+        client: document.getElementById('sClient').value.trim(),
+        product: prod.name,
+        qty,
+        total: prod.price * qty
+      });
+      e.target.reset();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
